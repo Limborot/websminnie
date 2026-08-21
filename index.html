@@ -3,62 +3,133 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>websminnie</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #0a0a0a;
-            color: #ffffff;
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-        }
-
-        .container {
-            text-align: center;
-            padding: 2rem;
-        }
-
-        h1 {
-            font-size: 3rem;
-            font-weight: 700;
-            background: linear-gradient(135deg, #f472b6, #c084fc, #60a5fa);
-            -webkit-background-clip: text;
-            -webkit-text-color: transparent;
-            background-clip: text;
-            color: transparent;
-            margin-bottom: 1rem;
-        }
-
-        p {
-            font-size: 1.1rem;
-            color: #737373;
-        }
-
-        .badge {
-            display: inline-block;
-            margin-top: 1.5rem;
-            padding: 0.5rem 1.5rem;
-            border: 1px solid #333;
-            border-radius: 999px;
-            font-size: 0.85rem;
-            color: #a3a3a3;
-            letter-spacing: 0.05em;
-        }
-    </style>
+    <title>Aging INET Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <h1>websminnie</h1>
-        <p>Coming Soon ✨</p>
-        <span class="badge">Deploy Successful</span>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="header">
+            <h1 class="logo-text">AGING INET DASHBOARD</h1>
+            <div class="header-right">
+                <span class="last-sync" id="lastSyncText">อัพเดทล่าสุด: กำลังโหลด...</span>
+                <button class="refresh-btn" id="refreshBtn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
+                    รีเฟรชข้อมูล
+                </button>
+            </div>
+        </header>
+
+        <!-- Loading State -->
+        <div id="loadingOverlay" class="loading-overlay">
+            <div class="spinner"></div>
+            <p>กำลังโหลดข้อมูล...</p>
+        </div>
+
+        <!-- KPI Row -->
+        <div class="kpi-grid">
+            <div class="kpi-card accent-blue">
+                <div class="kpi-label">ยอดรวม Aging</div>
+                <div class="kpi-value" id="kpiTotal">฿0</div>
+                <div class="kpi-sub" id="kpiTotalSub">CR + BL</div>
+            </div>
+            <div class="kpi-card accent-green">
+                <div class="kpi-label">เรียกเก็บแล้ว</div>
+                <div class="kpi-value" id="kpiCollected">฿0</div>
+                <div class="kpi-sub" id="kpiCollectedSub">0%</div>
+            </div>
+            <div class="kpi-card accent-amber">
+                <div class="kpi-label">คงเหลือ</div>
+                <div class="kpi-value" id="kpiRemaining">฿0</div>
+                <div class="kpi-sub" id="kpiRemainingSub">0%</div>
+            </div>
+            <div class="kpi-card accent-purple">
+                <div class="kpi-label">จำนวนรายการ</div>
+                <div class="kpi-value font-inter" id="kpiCount">0</div>
+                <div class="kpi-sub">รายการทั้งหมด</div>
+            </div>
+        </div>
+
+        <!-- Charts Row 1 -->
+        <div class="charts-grid-2">
+            <div class="chart-card">
+                <h3 class="chart-title">สัดส่วน CR vs BL</h3>
+                <div class="chart-container">
+                    <canvas id="crblChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <h3 class="chart-title">สถานะรายการคงเหลือ</h3>
+                <div class="chart-container">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Subcategory Chart -->
+        <div class="chart-card full-width">
+            <h3 class="chart-title">Top 10 หมวดย่อย (ตามยอดสุทธิ)</h3>
+            <div class="chart-container subcategory-container">
+                <canvas id="subcategoryChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Monthly Trend Chart -->
+        <div class="chart-card full-width">
+            <h3 class="chart-title">แนวโน้มยอดรวมรายเดือน (ตามรอบบริการ)</h3>
+            <div class="chart-container monthly-container">
+                <canvas id="monthlyChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="table-card full-width">
+            <div class="table-header-controls">
+                <h3 class="chart-title">รายการข้อมูล (Data)</h3>
+                <div class="table-filters">
+                    <input type="text" id="searchInput" placeholder="ค้นหา (เช่น INV, SO, หมวดหมู่)..." class="filter-input">
+                    <select id="categoryFilter" class="filter-select">
+                        <option value="">ทุกหมวดหมู่ (Category)</option>
+                    </select>
+                    <select id="statusFilter" class="filter-select">
+                        <option value="">ทุกสถานะ (Status)</option>
+                    </select>
+                    <select id="periodFilter" class="filter-select">
+                        <option value="">ทุกรอบบริการ (Period)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table id="dataTable">
+                    <thead>
+                        <tr>
+                            <th data-sort="category">Category <span class="sort-icon"></span></th>
+                            <th data-sort="subcategory">Subcategory <span class="sort-icon"></span></th>
+                            <th data-sort="inv">INV <span class="sort-icon"></span></th>
+                            <th data-sort="servicePeriod">รอบบริการ <span class="sort-icon"></span></th>
+                            <th data-sort="netAmount" class="text-right">ยอดสุทธิ <span class="sort-icon"></span></th>
+                            <th data-sort="status">สถานะ <span class="sort-icon"></span></th>
+                            <th>หมายเหตุ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Rows will be populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+            <div class="pagination" id="pagination">
+                <!-- Pagination will be generated by JS -->
+            </div>
+        </div>
+        
+        <footer class="footer">
+            <p>websminnie.limborot.com &copy; 2026 | พัฒนาสำหรับระบบภายใน</p>
+        </footer>
     </div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="script.js"></script>
 </body>
 </html>
